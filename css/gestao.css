@@ -239,3 +239,18 @@ body.com-demo .g-lateral{top:32px;height:calc(100vh - 32px)}
   .g-preview{position:static;max-width:340px;margin:0 auto;width:100%}
   .g-aceitar{margin-left:0}
 }
+
+/* Produtos compactos: 2–3 itens por linha no desktop, 1 no celular */
+.g-categoria{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
+.g-categoria>.g-categoria-topo,.g-categoria>.g-acoes,.g-categoria>.g-ajuda{grid-column:1/-1}
+.g-categoria>.g-item{margin-top:0;padding:12px}
+.g-item .g-campo{margin-top:8px}
+.g-item .g-campo label{font-size:.78rem;margin-bottom:4px}
+.g-item input[type=text],.g-item input[type=number],.g-item textarea,.g-item select{
+  padding:8px 10px;font-size:.92rem;border-radius:10px}
+.g-item .g-linha2{gap:8px}
+.g-item-foto,.g-item-semfoto{width:44px;height:44px;flex-basis:44px;border-radius:10px}
+.g-item .g-checks{margin-top:10px;gap:14px;font-size:.88rem}
+.g-item .g-acoes{margin-top:10px;gap:6px}
+.g-item .g-acoes button{padding:7px 12px;font-size:.85rem}
+@media(max-width:640px){.g-categoria{grid-template-columns:1fr}}

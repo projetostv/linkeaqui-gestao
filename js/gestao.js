@@ -340,6 +340,10 @@ function cartaoPedido(p) {
         ? '<button type="button" class="perigo" data-status="cancelado" data-numero="' +
           p.numero + '">Cancelar</button>'
         : "") +
+      (estado.papel === "admin"
+        ? '<button type="button" class="perigo" data-excluir="' + p.numero +
+          '">Excluir pedido</button>'
+        : "") +
     "</div></article>";
 }
 function desenharPedidos() {
@@ -414,6 +418,31 @@ function desenharPedidos() {
   $$("[data-status]", el).forEach(b => b.addEventListener("click", async () => {
     await mudarStatus(Number(b.dataset.numero), b.dataset.status);
   }));
+  $$("[data-excluir]", el).forEach(b => b.addEventListener("click", async () => {
+    await excluirPedido(Number(b.dataset.excluir));
+  }));
+}
+async function excluirPedido(numero) {
+  if (!confirm("Excluir o pedido nº " + numero + " de vez? " +
+    "Ele some do painel e das vendas. Não tem como desfazer.")) return;
+  try {
+    if (estado.modo === "demo") {
+      const slug = estado.loja.slug;
+      B.gravarJSON(B.chavePedidos(slug),
+        B.lerJSON(B.chavePedidos(slug), []).filter(p => p.numero !== numero));
+    } else {
+      const { error } = await B.supabase().from("pedidos_pedidos")
+        .delete().eq("id", numero);
+      if (error) throw error;
+    }
+    estado.pedidos = estado.pedidos.filter(p => p.numero !== numero);
+    atualizarBadgePedidos();
+    desenharPedidos();
+    avisar("Pedido nº " + numero + " excluído ✓");
+  } catch (e) {
+    console.error(e);
+    avisar("Não deu pra excluir. Só o administrador consegue apagar pedido.");
+  }
 }
 async function mudarStatus(numero, statusId) {
   try {
