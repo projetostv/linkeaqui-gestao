@@ -26,6 +26,6 @@ const BANCO = {
    Enquanto estiver vazio, o botão Assinar abre o WhatsApp do
    suporte pra enviar o link seguro — nunca inventa cobrança. */
 const ASSINATURA = {
-  LINK_PLANO_MP: "",     // ex.: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=..."
+  LINK_PLANO_MP: "https://mpago.la/1EhsigX", // plano LinkeAqui R$ 79,90/mês
   WHATSAPP_SUPORTE: "5585988503286"
 };
