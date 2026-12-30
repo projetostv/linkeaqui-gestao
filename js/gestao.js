@@ -1295,6 +1295,8 @@ async function iniciarPainel() {
     location.reload();
   });
   $("#g-entrar").addEventListener("click", entrar);
+  const btnGoogle = $("#g-entrar-google");
+  if (btnGoogle) btnGoogle.addEventListener("click", entrarComGoogle);
   ligarCaixa();
   $("#g-busca-menu").addEventListener("input", e => {
     const termo = e.target.value.trim().toLowerCase()
@@ -1334,6 +1336,19 @@ async function iniciarPainel() {
   } else {
     $("#g-loja-nome").textContent = "Faça login pra gerenciar sua loja";
     $("#g-login").hidden = false;
+  }
+}
+async function entrarComGoogle() {
+  const erro = $("#g-login-erro");
+  erro.hidden = true;
+  const { error } = await B.supabase().auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo: location.origin + location.pathname }
+  });
+  if (error) {
+    erro.textContent = "Login com Google ainda não está ativado. " +
+      "Entre com email e senha por enquanto.";
+    erro.hidden = false;
   }
 }
 async function entrar() {
