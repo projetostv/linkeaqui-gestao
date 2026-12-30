@@ -23,7 +23,9 @@ const BancoPedidos = (() => {
     if (cliente) return cliente;
     if (typeof window === "undefined" || !window.supabase ||
         !window.supabase.createClient) return null;
-    cliente = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+    cliente = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
+      auth: { lock: async (nome, tempo, fn) => fn() }
+    });
     return cliente;
   }
 
