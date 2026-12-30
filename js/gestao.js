@@ -59,13 +59,6 @@ function avisar(texto) {
   clearTimeout(avisoTimer);
   avisoTimer = setTimeout(() => { el.hidden = true; }, 3200);
 }
-function fotoDaLoja(caminho) {
-  if (!caminho) return "";
-  if (/^(https?:|data:|blob:)/.test(caminho)) return caminho;
-  const slug = estado.loja && estado.loja.slug;
-  return slug ? "https://projetostv.github.io/" + slug + "/" +
-    caminho.replace(/^\//, "") : caminho;
-}
 function aplicarCores(loja) {
   const r = document.documentElement.style;
   const c = (loja && loja.cores) || {};
@@ -585,7 +578,7 @@ function desenharCardapio() {
       cat.itens.map((item, ii) =>
         '<article class="g-item' + (item.pausado ? " pausado" : "") + '">' +
         '<div class="g-item-topo">' +
-          (item.foto ? '<img class="g-item-foto" src="' + esc(fotoDaLoja(item.foto)) + '" alt="">'
+          (item.foto ? '<img class="g-item-foto" src="' + esc(item.foto) + '" alt="">'
                      : '<div class="g-item-semfoto">' + esc((item.nome || "?").charAt(0)) + "</div>") +
           '<div style="flex:1"><strong>' + esc(item.nome || "Item sem nome") + "</strong>" +
           '<div class="g-ajuda">' + moeda(item.preco) +
@@ -921,33 +914,19 @@ function desenharLayout() {
         '<label class="g-rotulo">Nome da loja<input class="campo" value="' + esc(loja.nome) + '" data-lcampo="nome"></label>' +
         '<label class="g-rotulo">Slogan<input class="campo" value="' + esc(loja.slogan || "") + '" data-lcampo="slogan"></label>' +
       "</div>" +
-      '<div class="g-grade2" style="margin-top:10px">' +
-        '<label class="g-rotulo">Logo (endereço/URL)<span class="g-foto-linha">' +
-          '<input class="campo" value="' + esc(loja.logo || "") + '" data-lcampo="logo">' +
-          '<label class="g-upload">Enviar foto<input type="file" accept="image/*" data-upload-loja="logo" hidden></label></span></label>' +
-        '<label class="g-rotulo">Foto de capa (endereço/URL)<span class="g-foto-linha">' +
-          '<input class="campo" value="' + esc(loja.fotoCapa || "") + '" data-lcampo="fotoCapa">' +
-          '<label class="g-upload">Enviar foto<input type="file" accept="image/*" data-upload-loja="fotoCapa" hidden></label></span></label>' +
-      "</div>" +
-      '<div class="g-grade3" style="margin-top:10px">' +
-        campoCor("primaria", "Cor principal") +
-        campoCor("fundo", "Cor de fundo") +
-        campoCor("superficie", "Cor dos cartões") +
-      "</div>" +
     "</section>" +
     '<button type="button" class="botao-principal g-salvar" id="g-salvar-layout">' +
       "<span>Salvar layout</span></button></div>" +
     '<div class="g-preview" aria-hidden="true"><div class="g-preview-tela">' +
       '<div class="g-preview-capa"' +
-        (loja.fotoCapa ? ' style="background-image:linear-gradient(rgba(20,8,45,.25),rgba(20,8,45,.65)),url(' + esc(fotoDaLoja(loja.fotoCapa)) + ')"' : "") + ">" +
-        (loja.logo ? '<img src="' + esc(fotoDaLoja(loja.logo)) + '" alt="">' : "") +
+        (loja.fotoCapa ? ' style="background-image:linear-gradient(rgba(20,8,45,.25),rgba(20,8,45,.65)),url(' + esc(loja.fotoCapa) + ')"' : "") + ">" +
+        (loja.logo ? '<img src="' + esc(loja.logo) + '" alt="">' : "") +
         "<div><strong>" + esc(loja.nome || "Sua loja") + "</strong><small>" +
         esc(loja.slogan || "Peça pelo site, sem baixar aplicativo") + "</small></div></div>" +
       '<div class="g-preview-corpo">' +
         (primeiros.length ? primeiros.map(i =>
           '<div class="g-preview-item"><span class="g-preview-foto">' +
-          (i.foto ? '<img src="' + esc(fotoDaLoja(i.foto)) + '" alt="">'
-                  : esc((i.nome || "?").charAt(0))) + "</span><span style=\"flex:1\"><strong>" +
+          esc((i.nome || "?").charAt(0)) + "</span><span style=\"flex:1\"><strong>" +
           esc(i.nome || "Produto") + "</strong><br><small>" + moeda(i.preco) +
           "</small></span></div>").join("")
           : '<div class="g-preview-item">Seus produtos aparecem aqui</div>') +
@@ -1295,8 +1274,6 @@ async function iniciarPainel() {
     location.reload();
   });
   $("#g-entrar").addEventListener("click", entrar);
-  const btnGoogle = $("#g-entrar-google");
-  if (btnGoogle) btnGoogle.addEventListener("click", entrarComGoogle);
   ligarCaixa();
   $("#g-busca-menu").addEventListener("input", e => {
     const termo = e.target.value.trim().toLowerCase()
@@ -1329,35 +1306,13 @@ async function iniciarPainel() {
       "Banco configurado, mas a biblioteca do Supabase não carregou. Confira a internet.";
     return;
   }
-  let data = null;
-  try {
-    const resp = await Promise.race([
-      sb.auth.getSession(),
-      new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), 8000))
-    ]);
-    data = resp.data;
-  } catch (e) {
-    console.warn("Sessão não carregou:", e);
-  }
+  const { data } = await sb.auth.getSession();
   if (data && data.session) {
     estado.usuario = data.session.user;
     await entrarComSessao();
   } else {
     $("#g-loja-nome").textContent = "Faça login pra gerenciar sua loja";
     $("#g-login").hidden = false;
-  }
-}
-async function entrarComGoogle() {
-  const erro = $("#g-login-erro");
-  erro.hidden = true;
-  const { error } = await B.supabase().auth.signInWithOAuth({
-    provider: "google",
-    options: { redirectTo: location.origin + location.pathname }
-  });
-  if (error) {
-    erro.textContent = "Login com Google ainda não está ativado. " +
-      "Entre com email e senha por enquanto.";
-    erro.hidden = false;
   }
 }
 async function entrar() {
