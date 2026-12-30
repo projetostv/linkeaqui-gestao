@@ -1329,7 +1329,16 @@ async function iniciarPainel() {
       "Banco configurado, mas a biblioteca do Supabase não carregou. Confira a internet.";
     return;
   }
-  const { data } = await sb.auth.getSession();
+  let data = null;
+  try {
+    const resp = await Promise.race([
+      sb.auth.getSession(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("tempo esgotado")), 8000))
+    ]);
+    data = resp.data;
+  } catch (e) {
+    console.warn("Sessão não carregou:", e);
+  }
   if (data && data.session) {
     estado.usuario = data.session.user;
     await entrarComSessao();
