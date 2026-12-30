@@ -21,11 +21,17 @@ const BANCO = {
   slugPadrao: ""         // ex.: "pizzaria-o-carioca" (vazio = usa o slug do loja.js)
 };
 
-/* Assinatura LinkeAqui (R$ 79,90/mês): cole aqui o LINK DO PLANO
-   criado no Mercado Pago (guia no pacote linkeaqui-fluxo-real).
-   Enquanto estiver vazio, o botão Assinar abre o WhatsApp do
-   suporte pra enviar o link seguro — nunca inventa cobrança. */
+/* Assinatura LinkeAqui (R$ 79,90/mês) — pagamento DENTRO do site:
+   - MP_PUBLIC_KEY: cole aqui a Public Key da sua aplicação no
+     Mercado Pago Developers (guia 03-pagamento-no-site.md).
+     A Public Key PODE ficar na página: ela só tokeniza o cartão
+     no navegador. Enquanto estiver vazia, a aba Cartão avisa que
+     está sendo ligada e o Pix continua funcionando.
+   - NUNCA cole aqui o Access Token: ele só vai como secret
+     (MP_ACCESS_TOKEN) das Edge Functions no Supabase.
+   - LINK_PLANO_MP fica só de reserva (página externa do plano). */
 const ASSINATURA = {
+  MP_PUBLIC_KEY: "APP_USR-66281de1-a6e8-4280-94a8-2eff9122304b", // <- cole a Public Key aqui (APP_USR-... ou TEST-...)
   LINK_PLANO_MP: "https://mpago.la/1EhsigX", // plano LinkeAqui R$ 79,90/mês
   WHATSAPP_SUPORTE: "5585988503286"
 };

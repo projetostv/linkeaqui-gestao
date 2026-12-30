@@ -1308,7 +1308,12 @@ function linkAssinatura() {
     ((estado.loja && estado.loja.nome) || "") + " (" +
     ((estado.loja && estado.loja.slug) || "") + ".linkeaqui.com.br).");
 }
-function assinar() { window.open(linkAssinatura(), "_blank", "noopener"); }
+function assinar() {
+  /* pagamento dentro do site (cartão/Pix, igual à simulação);
+     o link externo só fica de reserva se a tela não carregar */
+  if (window.PagamentoLinkeAqui) { window.PagamentoLinkeAqui.abrir(); return; }
+  window.open(linkAssinatura(), "_blank", "noopener");
+}
 
 function desenharAvisoAssinatura() {
   const caixa = $("#g-aviso-assinatura");
@@ -1443,6 +1448,8 @@ function mostrarTela(tela) {
   $("#g-login").hidden = tela !== "login";
   $("#g-montar").hidden = tela !== "montar";
   $("#g-pausada").hidden = tela !== "pausada";
+  const pag = $("#g-pagamento");
+  if (pag) pag.hidden = tela !== "pagamento";
   $("#g-app").hidden = tela !== "painel";
 }
 async function iniciarPainel() {

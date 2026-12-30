@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=5">
-<link rel="stylesheet" href="css/gestao.css?v=15">
+<link rel="stylesheet" href="css/gestao.css?v=16">
 </head>
 <body class="gestao">
 
@@ -72,6 +72,8 @@
   <button type="button" class="g-google" id="g-pausada-verificar">Já paguei, verificar</button>
   <button type="button" class="g-google" id="g-pausada-sair">Sair do painel</button>
 </section>
+
+<section class="g-cartao g-montar g-pagamento" id="g-pagamento" hidden></section>
 
 <div class="g-app" id="g-app" hidden>
   <aside class="g-lateral">
@@ -157,9 +159,10 @@
 <div class="aviso" id="aviso" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config-banco.js?v=6"></script>
+<script src="js/config-banco.js?v=7"></script>
 <script src="js/loja.js?v=5"></script>
 <script src="js/banco.js?v=7"></script>
-<script src="js/gestao.js?v=16"></script>
+<script src="js/gestao.js?v=17"></script>
+<script src="js/pagamento.js?v=1"></script>
 </body>
 </html>
