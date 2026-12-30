@@ -1,0 +1,11 @@
+GESTÃO CENTRAL LINKEAQUI
+========================
+Painel único pra todas as lojas (gestao.linkeaqui.com.br).
+- Admin (Tony) entra e vê todas as lojas, com seletor pra trocar.
+- Cada dono entra e vê só a loja dele (trava no banco Supabase).
+- Os sites das lojas (cardápios) continuam nos repositórios delas;
+  aqui fica só a gestão.
+
+Publicar: repositório novo "linkeaqui-gestao" no GitHub,
+subir tudo que está nesta pasta, ativar Pages (main / root)
+e depois ligar o domínio gestao.linkeaqui.com.br.
