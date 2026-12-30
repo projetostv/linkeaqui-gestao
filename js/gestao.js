@@ -59,6 +59,13 @@ function avisar(texto) {
   clearTimeout(avisoTimer);
   avisoTimer = setTimeout(() => { el.hidden = true; }, 3200);
 }
+function fotoDaLoja(caminho) {
+  if (!caminho) return "";
+  if (/^(https?:|data:|blob:)/.test(caminho)) return caminho;
+  const slug = estado.loja && estado.loja.slug;
+  return slug ? "https://projetostv.github.io/" + slug + "/" +
+    caminho.replace(/^\//, "") : caminho;
+}
 function aplicarCores(loja) {
   const r = document.documentElement.style;
   const c = (loja && loja.cores) || {};
@@ -566,19 +573,19 @@ function desenharCardapio() {
           esc(cat.descricao || "") + '" data-cat="' + ci + '" data-ccampo="descricao"></label>' +
       "</div>" +
       (cat.tipo === "montavel"
-        ? '<div class="g-grade3" style="margin-top:10px">' +
+        ? '<div class="g-montador"><div class="g-grade3">' +
           '<label class="g-rotulo">Nome do item montado<input class="campo" value="' +
             esc((cat.montador || {}).nomeItem || "") + '" data-cat="' + ci + '" data-mcampo="nomeItem"></label>' +
           '<label class="g-rotulo">Detalhe<input class="campo" value="' +
             esc((cat.montador || {}).detalhe || "") + '" data-cat="' + ci + '" data-mcampo="detalhe"></label>' +
           '<label class="g-rotulo">Máx. de sabores<input class="campo" inputmode="numeric" value="' +
             esc((cat.montador || {}).maxSabores || 2) + '" data-cat="' + ci + '" data-mcampo="maxSabores"></label>' +
-          "</div>" + gruposHTML((cat.montador || {}).opcoes, "m:" + ci)
+          "</div>" + gruposHTML((cat.montador || {}).opcoes, "m:" + ci) + "</div>"
         : "") +
       cat.itens.map((item, ii) =>
         '<article class="g-item' + (item.pausado ? " pausado" : "") + '">' +
         '<div class="g-item-topo">' +
-          (item.foto ? '<img class="g-item-foto" src="' + esc(item.foto) + '" alt="">'
+          (item.foto ? '<img class="g-item-foto" src="' + esc(fotoDaLoja(item.foto)) + '" alt="">'
                      : '<div class="g-item-semfoto">' + esc((item.nome || "?").charAt(0)) + "</div>") +
           '<div style="flex:1"><strong>' + esc(item.nome || "Item sem nome") + "</strong>" +
           '<div class="g-ajuda">' + moeda(item.preco) +
@@ -914,19 +921,33 @@ function desenharLayout() {
         '<label class="g-rotulo">Nome da loja<input class="campo" value="' + esc(loja.nome) + '" data-lcampo="nome"></label>' +
         '<label class="g-rotulo">Slogan<input class="campo" value="' + esc(loja.slogan || "") + '" data-lcampo="slogan"></label>' +
       "</div>" +
+      '<div class="g-grade2" style="margin-top:10px">' +
+        '<label class="g-rotulo">Logo (endereço/URL)<span class="g-foto-linha">' +
+          '<input class="campo" value="' + esc(loja.logo || "") + '" data-lcampo="logo">' +
+          '<label class="g-upload">Enviar foto<input type="file" accept="image/*" data-upload-loja="logo" hidden></label></span></label>' +
+        '<label class="g-rotulo">Foto de capa (endereço/URL)<span class="g-foto-linha">' +
+          '<input class="campo" value="' + esc(loja.fotoCapa || "") + '" data-lcampo="fotoCapa">' +
+          '<label class="g-upload">Enviar foto<input type="file" accept="image/*" data-upload-loja="fotoCapa" hidden></label></span></label>' +
+      "</div>" +
+      '<div class="g-grade3" style="margin-top:10px">' +
+        campoCor("primaria", "Cor principal") +
+        campoCor("fundo", "Cor de fundo") +
+        campoCor("superficie", "Cor dos cartões") +
+      "</div>" +
     "</section>" +
     '<button type="button" class="botao-principal g-salvar" id="g-salvar-layout">' +
       "<span>Salvar layout</span></button></div>" +
     '<div class="g-preview" aria-hidden="true"><div class="g-preview-tela">' +
       '<div class="g-preview-capa"' +
-        (loja.fotoCapa ? ' style="background-image:linear-gradient(rgba(20,8,45,.25),rgba(20,8,45,.65)),url(' + esc(loja.fotoCapa) + ')"' : "") + ">" +
-        (loja.logo ? '<img src="' + esc(loja.logo) + '" alt="">' : "") +
+        (loja.fotoCapa ? ' style="background-image:linear-gradient(rgba(20,8,45,.25),rgba(20,8,45,.65)),url(' + esc(fotoDaLoja(loja.fotoCapa)) + ')"' : "") + ">" +
+        (loja.logo ? '<img src="' + esc(fotoDaLoja(loja.logo)) + '" alt="">' : "") +
         "<div><strong>" + esc(loja.nome || "Sua loja") + "</strong><small>" +
         esc(loja.slogan || "Peça pelo site, sem baixar aplicativo") + "</small></div></div>" +
       '<div class="g-preview-corpo">' +
         (primeiros.length ? primeiros.map(i =>
           '<div class="g-preview-item"><span class="g-preview-foto">' +
-          esc((i.nome || "?").charAt(0)) + "</span><span style=\"flex:1\"><strong>" +
+          (i.foto ? '<img src="' + esc(fotoDaLoja(i.foto)) + '" alt="">'
+                  : esc((i.nome || "?").charAt(0))) + "</span><span style=\"flex:1\"><strong>" +
           esc(i.nome || "Produto") + "</strong><br><small>" + moeda(i.preco) +
           "</small></span></div>").join("")
           : '<div class="g-preview-item">Seus produtos aparecem aqui</div>') +
