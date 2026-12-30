@@ -240,9 +240,15 @@ body.com-demo .g-lateral{top:32px;height:calc(100vh - 32px)}
   .g-aceitar{margin-left:0}
 }
 
-/* Produtos compactos: 2–3 itens por linha no desktop, 1 no celular */
-.g-categoria{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;align-items:start}
-.g-categoria>.g-categoria-topo,.g-categoria>.g-acoes,.g-categoria>.g-ajuda{grid-column:1/-1}
+/* Produtos compactos: 3 itens por linha no desktop, 2 em tela menor, 1 no celular.
+   Cabeçalho, campos do item montado e botões da categoria ocupam a linha inteira,
+   para o primeiro item nunca ficar deslocado com espaço vazio ao lado. */
+.g-categoria{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}
+.g-categoria>.g-categoria-topo,.g-categoria>.g-montador,.g-categoria>.g-acoes,
+.g-categoria>.g-botoes-mini,.g-categoria>.g-ajuda{grid-column:1/-1}
+.g-montador{display:grid;gap:10px}
+.g-montador .g-botoes-mini{margin-top:0}
+@media(max-width:1180px){.g-categoria{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .g-categoria>.g-item{margin-top:0;padding:12px}
 .g-item .g-campo{margin-top:8px}
 .g-item .g-campo label{font-size:.78rem;margin-bottom:4px}
@@ -254,3 +260,8 @@ body.com-demo .g-lateral{top:32px;height:calc(100vh - 32px)}
 .g-item .g-acoes{margin-top:10px;gap:6px}
 .g-item .g-acoes button{padding:7px 12px;font-size:.85rem}
 @media(max-width:640px){.g-categoria{grid-template-columns:1fr}}
+
+/* Alinha o bloco do item montado acima da grade de produtos */
+.g-categoria>.g-montador{grid-column:1/-1}
+.g-montador .g-grade3{gap:8px}
+.g-montador input{padding:8px 10px;font-size:.92rem;border-radius:10px}
