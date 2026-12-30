@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=5">
-<link rel="stylesheet" href="css/gestao.css?v=13">
+<link rel="stylesheet" href="css/gestao.css?v=15">
 </head>
 <body class="gestao">
 
@@ -31,6 +31,46 @@
   <p class="erro-texto" id="g-login-erro" hidden></p>
   <button type="button" class="botao-principal" id="g-entrar"><span>Entrar</span></button>
   <button type="button" class="g-google" id="g-entrar-google">Continuar com Google</button>
+</section>
+
+
+<section class="g-cartao g-montar" id="g-montar" hidden>
+  <div class="g-logo-login">linke<span>aqui</span></div>
+  <h2>Monte sua loja</h2>
+  <p class="g-ajuda">Sua loja já nasceu em rascunho. Preencha o básico pra começar — você ajusta tudo depois no painel.</p>
+  <label class="rotulo" for="g-montar-nome">Nome da loja</label>
+  <input class="campo" id="g-montar-nome" type="text" placeholder="Ex.: Pizzaria do Bairro" autocomplete="organization">
+  <label class="rotulo" for="g-montar-segmento">Segmento</label>
+  <select class="campo" id="g-montar-segmento">
+    <option value="Pizzaria">Pizzaria</option>
+    <option value="Hamburgueria">Hamburgueria</option>
+    <option value="Açaí">Açaí</option>
+    <option value="Outros">Outros</option>
+  </select>
+  <div id="g-montar-outro-linha" hidden>
+    <label class="rotulo" for="g-montar-outro">Qual é o segmento da sua loja?</label>
+    <input class="campo" id="g-montar-outro" type="text" placeholder="Ex.: sushi, marmita, doceria">
+  </div>
+  <label class="rotulo">Cor da loja</label>
+  <div class="g-montar-cores" id="g-montar-cores" role="radiogroup" aria-label="Cor da loja"></div>
+  <label class="rotulo" for="g-montar-endereco">Endereço da loja</label>
+  <div class="g-montar-endereco">
+    <input class="campo" id="g-montar-endereco" type="text" placeholder="nomedaloja" autocomplete="off" spellcheck="false">
+    <span>.linkeaqui.com.br</span>
+  </div>
+  <p class="g-ajuda" id="g-montar-endereco-status"></p>
+  <p class="erro-texto" id="g-montar-erro" hidden></p>
+  <button type="button" class="botao-principal" id="g-montar-salvar"><span>Salvar e montar meu cardápio</span></button>
+  <button type="button" class="g-google" id="g-montar-depois">Fazer isso depois</button>
+</section>
+
+<section class="g-cartao g-montar" id="g-pausada" hidden>
+  <div class="g-logo-login">linke<span>aqui</span></div>
+  <h2>Loja pausada</h2>
+  <p class="g-ajuda">A mensalidade da <strong id="g-pausada-nome">sua loja</strong> está em aberto, então o site parou de receber pedidos. Regularize pra voltar ao ar na hora — seu cardápio e seus dados continuam salvos.</p>
+  <button type="button" class="botao-principal" id="g-pausada-regularizar"><span>Regularizar — R$ 79,90/mês</span></button>
+  <button type="button" class="g-google" id="g-pausada-verificar">Já paguei, verificar</button>
+  <button type="button" class="g-google" id="g-pausada-sair">Sair do painel</button>
 </section>
 
 <div class="g-app" id="g-app" hidden>
@@ -89,6 +129,7 @@
   </aside>
 
   <main id="g-conteudo">
+    <div class="g-aviso-assinatura" id="g-aviso-assinatura" hidden></div>
     <section id="g-aba-pedidos" class="g-secao"></section>
     <section id="g-aba-cardapio" class="g-secao" hidden></section>
     <section id="g-aba-layout" class="g-secao" hidden></section>
@@ -116,9 +157,9 @@
 <div class="aviso" id="aviso" role="status" hidden></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/config-banco.js?v=5"></script>
+<script src="js/config-banco.js?v=6"></script>
 <script src="js/loja.js?v=5"></script>
-<script src="js/banco.js?v=6"></script>
-<script src="js/gestao.js?v=14"></script>
+<script src="js/banco.js?v=7"></script>
+<script src="js/gestao.js?v=16"></script>
 </body>
 </html>

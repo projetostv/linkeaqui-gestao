@@ -281,3 +281,30 @@ body.com-demo .g-lateral{top:32px;height:calc(100vh - 32px)}
 .g-google{width:100%;margin-top:10px;padding:13px;border-radius:14px;cursor:pointer;
   border:1px solid #d9d2ee;background:#fff;color:#211a33;font-weight:800;font-size:1rem}
 .g-google:hover{border-color:#7c3aed}
+
+/* ===== Fluxo real: montar loja, rascunho e loja pausada ===== */
+.g-montar{max-width:480px;margin:6vh auto;background:#fff;border-color:#e4def2;color:#211a33}
+.g-montar h2{font-family:"Bebas Neue",sans-serif;font-size:1.8rem;letter-spacing:.04em}
+.g-montar .rotulo{display:block;margin-top:14px}
+.g-montar-cores{display:flex;flex-wrap:wrap;gap:9px;margin-top:6px}
+.g-montar-cor{width:38px;height:38px;border-radius:50%;border:3px solid transparent;cursor:pointer;padding:0}
+.g-montar-cor.selecionada{border-color:#2b1454;box-shadow:0 0 0 2px #fff inset}
+.g-montar-endereco{display:flex;align-items:center;gap:6px}
+.g-montar-endereco .campo{flex:1;min-width:0}
+.g-montar-endereco span{font-weight:700;color:#6b5b95;white-space:nowrap}
+.g-aviso-assinatura{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;
+  background:#fff7db;border:1.5px solid #f0d264;border-radius:16px;
+  padding:14px 16px;margin:10px 0 4px;color:#4a3a05}
+.g-aviso-assinatura p{flex:1 1 260px;margin:0;font-weight:600}
+.g-aviso-assinatura .g-icone{width:1.3em;height:1.3em}
+.g-aviso-botoes{display:flex;flex-wrap:wrap;gap:8px}
+.g-aviso-botoes button{border-radius:999px;padding:10px 16px;font-weight:800;
+  border:1.5px solid #2b1454;background:#fff;color:#2b1454;cursor:pointer}
+.g-aviso-botoes button.principal{background:#2b1454;color:#fff}
+@media(max-width:560px){
+  .g-montar{margin:16px 12px}
+  .g-aviso-assinatura{margin:10px 0 4px}
+  .g-aviso-botoes,.g-aviso-botoes button{flex:1 1 auto}
+}
+
+[hidden]{display:none!important}

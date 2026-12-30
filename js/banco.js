@@ -17,6 +17,65 @@ const BancoPedidos = (() => {
     !!(cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY &&
        !/COLE|EXEMPLO|xxxx/i.test(cfg.SUPABASE_URL + cfg.SUPABASE_ANON_KEY));
 
+
+  /* Login único landing <-> gestão: a sessão fica em cookie do
+     domínio .linkeaqui.com.br (não em localStorage, que é separado
+     por subdomínio). Chunked porque cookie tem limite de tamanho.
+     Fora do domínio (teste local), cai pro localStorage. */
+  const CHAVE_SESSAO = "linkeaqui-auth";
+  function dominioCookie() {
+    try {
+      const h = window.location.hostname;
+      return /(^|\.)linkeaqui\.com\.br$/.test(h) ? "; domain=.linkeaqui.com.br" : "";
+    } catch (e) { return ""; }
+  }
+  function lerCookie(nome) {
+    const partes = ("; " + document.cookie).split("; " + nome + "=");
+    return partes.length === 2 ? decodeURIComponent(partes.pop().split(";").shift()) : null;
+  }
+  function gravarCookie(nome, valor) {
+    document.cookie = nome + "=" + encodeURIComponent(valor) +
+      "; path=/; max-age=" + (60 * 60 * 24 * 30) + "; SameSite=Lax; Secure" + dominioCookie();
+  }
+  function apagarCookie(nome) {
+    document.cookie = nome + "=; path=/; max-age=0; SameSite=Lax; Secure" + dominioCookie();
+  }
+  const armazenamentoSessao = {
+    getItem(chave) {
+      try {
+        const total = parseInt(lerCookie(chave + ".n") || "0", 10);
+        if (total > 0) {
+          let valor = "";
+          for (let i = 0; i < total; i++) valor += lerCookie(chave + "." + i) || "";
+          if (valor) return valor;
+        }
+        /* migração: sessão antiga no localStorage deste subdomínio */
+        return localStorage.getItem(chave) ||
+          localStorage.getItem("sb-" + (cfg.SUPABASE_URL.match(/\/\/([^.]+)\./) || [])[1] + "-auth-token");
+      } catch (e) { return null; }
+    },
+    setItem(chave, valor) {
+      try {
+        const pedaco = 3000;
+        const total = Math.ceil(valor.length / pedaco);
+        const antigo = parseInt(lerCookie(chave + ".n") || "0", 10);
+        for (let i = 0; i < total; i++)
+          gravarCookie(chave + "." + i, valor.slice(i * pedaco, (i + 1) * pedaco));
+        for (let i = total; i < antigo; i++) apagarCookie(chave + "." + i);
+        gravarCookie(chave + ".n", String(total));
+        localStorage.setItem(chave, valor);
+      } catch (e) {}
+    },
+    removeItem(chave) {
+      try {
+        const total = parseInt(lerCookie(chave + ".n") || "0", 10);
+        for (let i = 0; i < total; i++) apagarCookie(chave + "." + i);
+        apagarCookie(chave + ".n");
+        localStorage.removeItem(chave);
+      } catch (e) {}
+    }
+  };
+
   let cliente = null;
   function supabase() {
     if (!configurado()) return null;
@@ -24,7 +83,10 @@ const BancoPedidos = (() => {
     if (typeof window === "undefined" || !window.supabase ||
         !window.supabase.createClient) return null;
     cliente = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, {
-      auth: { lock: async (nome, tempo, fn) => fn() }
+      auth: { lock: async (nome, tempo, fn) => fn(),
+              storage: armazenamentoSessao, storageKey: CHAVE_SESSAO,
+              persistSession: true, autoRefreshToken: true,
+              detectSessionInUrl: true }
     });
     return cliente;
   }
@@ -135,6 +197,10 @@ const BancoPedidos = (() => {
       demoWhatsapp: linha.demo_whatsapp || "",
       slug: linha.slug,
       nome: linha.nome,
+      segmento: linha.segmento || "",
+      statusAssinatura: linha.status_assinatura || "ativa",
+      plano: linha.plano || "",
+      proximaCobranca: linha.proxima_cobranca || null,
       slogan: linha.slogan || "",
       logo: linha.logo_url || "",
       fotoCapa: linha.capa_url || "",
@@ -213,7 +279,8 @@ const BancoPedidos = (() => {
   function linhaDaLoja(loja) {
     const horarios = horariosPadrao(loja);
     return {
-      slug: loja.slug, nome: loja.nome, slogan: loja.slogan || "",
+      slug: loja.slug, nome: loja.nome, segmento: loja.segmento || "",
+      slogan: loja.slogan || "",
       logo_url: loja.logo || "", capa_url: loja.fotoCapa || "",
       instagram: loja.instagram || "", instagram_url: loja.instagramUrl || "",
       cores: loja.cores || {}, whatsapp: loja.whatsapp || "",
@@ -364,10 +431,11 @@ const BancoPedidos = (() => {
     delete copia.pix_online;
     delete copia.taxa_servico_pix;
     delete copia.bairros_entrega;
+    delete copia.segmento;
     return copia;
   }
   const erroColunaPix = e =>
-    /pix_online|taxa_servico_pix|bairros_entrega/
+    /pix_online|taxa_servico_pix|bairros_entrega|segmento/
       .test(String((e && e.message) || e || ""));
 
   const STATUS = [

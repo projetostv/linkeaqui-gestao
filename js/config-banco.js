@@ -20,3 +20,12 @@ const BANCO = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJva2hsZmNlbHB0dmZlcmduZWFlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTg2MzkyMzIsImV4cCI6MjExNDIxNTIzMn0.bg1LPF_sdWQcNCcw2pPuqqUe4IB5DAkqd8XvFvVZJVE", // chave "anon public" do projeto
   slugPadrao: ""         // ex.: "pizzaria-o-carioca" (vazio = usa o slug do loja.js)
 };
+
+/* Assinatura LinkeAqui (R$ 79,90/mês): cole aqui o LINK DO PLANO
+   criado no Mercado Pago (guia no pacote linkeaqui-fluxo-real).
+   Enquanto estiver vazio, o botão Assinar abre o WhatsApp do
+   suporte pra enviar o link seguro — nunca inventa cobrança. */
+const ASSINATURA = {
+  LINK_PLANO_MP: "",     // ex.: "https://www.mercadopago.com.br/subscriptions/checkout?preapproval_plan_id=..."
+  WHATSAPP_SUPORTE: "5585988503286"
+};

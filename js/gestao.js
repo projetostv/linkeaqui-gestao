@@ -135,7 +135,7 @@ async function carregarLojasBanco(sb) {
   if (error) throw error;
   const ehAdmin = (vinculos || []).some(v => v.papel === "admin");
   estado.papel = ehAdmin ? "admin" : "dono";
-  let consulta = sb.from("pedidos_lojas").select("id, slug, nome").eq("ativa", true);
+  let consulta = sb.from("pedidos_lojas").select("id, slug, nome, segmento, status_assinatura, proxima_cobranca").eq("ativa", true);
   if (!ehAdmin) {
     const ids = (vinculos || []).map(v => v.loja_id).filter(Boolean);
     if (!ids.length) return [];
@@ -143,7 +143,7 @@ async function carregarLojasBanco(sb) {
   }
   const { data, error: erro2 } = await consulta.order("nome");
   if (erro2) throw erro2;
-  return (data || []).map(l => ({ _id: l.id, slug: l.slug, nome: l.nome }));
+  return (data || []).map(l => ({ _id: l.id, slug: l.slug, nome: l.nome, segmento: l.segmento || "", statusAssinatura: l.status_assinatura || "ativa", proximaCobranca: l.proxima_cobranca || null }));
 }
 async function carregarPedidosBanco(sb, lojaId) {
   const { data, error } = await sb.from("pedidos_pedidos")
@@ -182,6 +182,12 @@ async function abrirLoja(slug) {
   atualizarBadgePedidos();
   desenharCaixa();
   desenharAba();
+  desenharAvisoAssinatura();
+  if (estado.modo === "banco" && estado.papel !== "admin" &&
+      estado.loja.statusAssinatura === "pausada") {
+    $("#g-pausada-nome").textContent = estado.loja.nome;
+    mostrarTela("pausada");
+  }
 }
 function desenharSeletor() {
   const seletor = $("#g-seletor-loja");
@@ -1281,11 +1287,162 @@ async function criarLojaNova() {
   }
 }
 
+
+/* ---------- fluxo real: rascunho, assinatura, pausada ---------- */
+const CORES_MONTAR = ["#7c3aed", "#e23b2e", "#f97316", "#eab308", "#16a34a",
+  "#84cc16", "#2563eb", "#1e3a8a", "#ec4899", "#d946ef", "#92400e", "#111827"];
+let corMontar = CORES_MONTAR[0];
+
+function linkAssinatura() {
+  const cfg = (typeof ASSINATURA !== "undefined") ? ASSINATURA : {};
+  if (cfg.LINK_PLANO_MP) {
+    const sep = cfg.LINK_PLANO_MP.includes("?") ? "&" : "?";
+    /* external_reference = id da loja: é assim que o webhook
+       sabe qual loja liberar quando o pagamento confirma */
+    return cfg.LINK_PLANO_MP + sep + "external_reference=" +
+      encodeURIComponent(estado.loja && estado.loja._id || "");
+  }
+  const whats = cfg.WHATSAPP_SUPORTE || "5585988503286";
+  return "https://wa.me/" + whats + "?text=" + encodeURIComponent(
+    "Olá! Quero assinar o LinkeAqui (R$ 79,90/mês) pra liberar minha loja " +
+    ((estado.loja && estado.loja.nome) || "") + " (" +
+    ((estado.loja && estado.loja.slug) || "") + ".linkeaqui.com.br).");
+}
+function assinar() { window.open(linkAssinatura(), "_blank", "noopener"); }
+
+function desenharAvisoAssinatura() {
+  const caixa = $("#g-aviso-assinatura");
+  const loja = estado.loja;
+  if (!caixa || estado.modo !== "banco" || estado.papel === "admin" ||
+      !loja || loja.statusAssinatura !== "rascunho") {
+    if (caixa) caixa.hidden = true;
+    return;
+  }
+  caixa.innerHTML = icone("alerta") +
+    "<p><strong>Sua loja está em rascunho.</strong> Monte o cardápio à vontade; " +
+    "pra publicar em <strong>" + esc(loja.slug) + ".linkeaqui.com.br</strong> e " +
+    "começar a receber pedidos, assine o plano.</p>" +
+    '<div class="g-aviso-botoes">' +
+    '<button type="button" id="g-aviso-montar">Montar minha loja</button>' +
+    '<button type="button" class="principal" id="g-aviso-assinar">Assinar — R$ 79,90/mês</button>' +
+    "</div>";
+  caixa.hidden = false;
+  $("#g-aviso-montar").addEventListener("click", abrirMontarLoja);
+  $("#g-aviso-assinar").addEventListener("click", assinar);
+}
+
+function abrirMontarLoja() {
+  const loja = estado.loja || {};
+  $("#g-montar-nome").value = loja.nome && loja.nome !== "Minha loja" ? loja.nome : "";
+  const seg = loja.segmento || "Pizzaria";
+  const conhecidos = ["Pizzaria", "Hamburgueria", "Açaí"];
+  $("#g-montar-segmento").value = conhecidos.includes(seg) ? seg : "Outros";
+  $("#g-montar-outro").value = conhecidos.includes(seg) ? "" : seg;
+  $("#g-montar-outro-linha").hidden = $("#g-montar-segmento").value !== "Outros";
+  $("#g-montar-endereco").value =
+    loja.slug && !/^loja-[a-f0-9]{8}$/.test(loja.slug) ? loja.slug : "";
+  $("#g-montar-endereco-status").textContent = "";
+  $("#g-montar-erro").hidden = true;
+  corMontar = (loja.cores && loja.cores.primaria) || CORES_MONTAR[0];
+  $("#g-montar-cores").innerHTML = CORES_MONTAR.map(c =>
+    '<button type="button" class="g-montar-cor' +
+    (c === corMontar ? " selecionada" : "") + '" data-cor="' + c +
+    '" style="background:' + c + '" aria-label="Cor ' + c + '"></button>').join("") +
+    '<input type="color" class="g-montar-cor" id="g-montar-cor-personalizada" value="' +
+    esc(corMontar) + '" aria-label="Cor personalizada">';
+  $$("#g-montar-cores .g-montar-cor[data-cor]").forEach(b =>
+    b.addEventListener("click", () => {
+      corMontar = b.dataset.cor;
+      $$("#g-montar-cores .g-montar-cor").forEach(x =>
+        x.classList.toggle("selecionada", x === b));
+    }));
+  $("#g-montar-cor-personalizada").addEventListener("input", e => {
+    corMontar = e.target.value;
+    $$("#g-montar-cores .g-montar-cor[data-cor]").forEach(x =>
+      x.classList.remove("selecionada"));
+  });
+  mostrarTela("montar");
+}
+
+let timerEndereco = null;
+function conferirEndereco() {
+  const campo = $("#g-montar-endereco");
+  const status = $("#g-montar-endereco-status");
+  const slug = B.slugify(campo.value);
+  clearTimeout(timerEndereco);
+  if (!campo.value.trim()) { status.textContent = ""; return; }
+  if (slug !== campo.value.trim().toLowerCase()) campo.value = slug;
+  if (estado.loja && slug === estado.loja.slug) {
+    status.textContent = "Esse já é o endereço da sua loja.";
+    return;
+  }
+  status.textContent = "Conferindo disponibilidade...";
+  timerEndereco = setTimeout(async () => {
+    try {
+      const { data, error } = await B.supabase()
+        .rpc("linkeaqui_slug_disponivel", { p_slug: slug });
+      if (error) throw error;
+      status.textContent = data
+        ? "Endereço livre: " + slug + ".linkeaqui.com.br"
+        : "Esse endereço já está em uso ou é reservado. Escolha outro.";
+    } catch (e) {
+      status.textContent = "";
+    }
+  }, 450);
+}
+
+async function salvarMontagem() {
+  const erro = $("#g-montar-erro");
+  erro.hidden = true;
+  const nome = $("#g-montar-nome").value.trim();
+  const segmentoSel = $("#g-montar-segmento").value;
+  const segmento = segmentoSel === "Outros"
+    ? $("#g-montar-outro").value.trim() : segmentoSel;
+  const slug = B.slugify($("#g-montar-endereco").value);
+  if (!nome) { erro.textContent = "Conta pra gente o nome da sua loja."; erro.hidden = false; return; }
+  if (!segmento) { erro.textContent = "Escolha o segmento da sua loja."; erro.hidden = false; return; }
+  if (!$("#g-montar-endereco").value.trim()) {
+    erro.textContent = "Escolha o endereço da loja (nomedaloja.linkeaqui.com.br).";
+    erro.hidden = false; return;
+  }
+  const botao = $("#g-montar-salvar");
+  botao.disabled = true;
+  try {
+    const sb = B.supabase();
+    if (slug !== estado.loja.slug) {
+      const { error } = await sb.rpc("definir_endereco_loja",
+        { p_loja_id: estado.loja._id, p_slug: slug });
+      if (error) throw error;
+    }
+    const cores = Object.assign({}, estado.loja.cores || {}, { primaria: corMontar });
+    let { error } = await sb.from("pedidos_lojas")
+      .update({ nome, segmento, cores }).eq("id", estado.loja._id);
+    if (error && /segmento/.test(error.message || "")) {
+      ({ error } = await sb.from("pedidos_lojas")
+        .update({ nome, cores }).eq("id", estado.loja._id));
+    }
+    if (error) throw error;
+    estado.lojas = await carregarLojasBanco(sb);
+    desenharSeletor();
+    mostrarTela("painel");
+    estado.aba = "cardapio";
+    await abrirLoja(slug);
+    avisar("Loja montada ✓ Agora monte o cardápio e assine pra publicar.");
+  } catch (e) {
+    erro.textContent = "Não deu pra salvar: " + (e.message || e);
+    erro.hidden = false;
+  } finally {
+    botao.disabled = false;
+  }
+}
+
 /* ---------- início / login ---------- */
 /* Uma tela por vez: "carregando", "login" ou "painel" — nunca duas juntas */
 function mostrarTela(tela) {
   $("#g-carregando").hidden = tela !== "carregando";
   $("#g-login").hidden = tela !== "login";
+  $("#g-montar").hidden = tela !== "montar";
+  $("#g-pausada").hidden = tela !== "pausada";
   $("#g-app").hidden = tela !== "painel";
 }
 async function iniciarPainel() {
@@ -1304,6 +1461,21 @@ async function iniciarPainel() {
   const btnGoogle = $("#g-entrar-google");
   if (btnGoogle) btnGoogle.addEventListener("click", entrarComGoogle);
   ligarCaixa();
+  $("#g-montar-segmento").addEventListener("change", e => {
+    $("#g-montar-outro-linha").hidden = e.target.value !== "Outros";
+  });
+  $("#g-montar-endereco").addEventListener("input", conferirEndereco);
+  $("#g-montar-salvar").addEventListener("click", salvarMontagem);
+  $("#g-montar-depois").addEventListener("click", () => mostrarTela("painel"));
+  $("#g-pausada-regularizar").addEventListener("click", assinar);
+  $("#g-pausada-verificar").addEventListener("click", async () => {
+    mostrarTela("carregando");
+    await entrarComSessao();
+  });
+  $("#g-pausada-sair").addEventListener("click", async () => {
+    if (estado.modo === "banco") await B.supabase().auth.signOut();
+    location.reload();
+  });
   $("#g-busca-menu").addEventListener("input", e => {
     const termo = e.target.value.trim().toLowerCase()
       .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -1387,14 +1559,28 @@ async function entrar() {
 }
 async function entrarComSessao() {
   try {
-    estado.lojas = await carregarLojasBanco(B.supabase());
+    const sb = B.supabase();
+    /* nunca fica preso no "Carregando" (tela branca): se o banco
+       não responder em 12s, volta pro login com aviso */
+    estado.lojas = await Promise.race([
+      carregarLojasBanco(sb),
+      new Promise((_, rej) => setTimeout(
+        () => rej(new Error("o banco demorou pra responder")), 12000))
+    ]);
     $("#g-sair").hidden = false;
+    if (!estado.lojas.length && estado.papel !== "admin") {
+      /* conta nova: a loja nasce sozinha em rascunho, vinculada
+         ao dono — sem cair no erro de "não vinculado" */
+      const { error } = await sb.rpc("garantir_minha_loja");
+      if (error) throw error;
+      estado.lojas = await carregarLojasBanco(sb);
+    }
     if (!estado.lojas.length) {
       mostrarTela("login");
       const erro = $("#g-login-erro");
-      erro.textContent =
-        "Seu usuário ainda não está vinculado a nenhuma loja. " +
-        "Peça ao administrador pra vincular você.";
+      erro.textContent = estado.papel === "admin"
+        ? "Nenhuma loja cadastrada ainda."
+        : "Não conseguimos criar sua loja agora. Tente entrar de novo.";
       erro.hidden = false;
       return;
     }
@@ -1403,6 +1589,12 @@ async function entrarComSessao() {
     const slugInicial = estado.lojas.some(l => l.slug === B.slugPedido(LOJA))
       ? B.slugPedido(LOJA) : estado.lojas[0].slug;
     await abrirLoja(slugInicial);
+    /* primeira vez (rascunho sem nome/segmento): já abre o montar */
+    if (estado.papel !== "admin" && estado.loja &&
+        estado.loja.statusAssinatura === "rascunho" &&
+        (!estado.loja.segmento || estado.loja.nome === "Minha loja")) {
+      abrirMontarLoja();
+    }
   } catch (e) {
     console.error(e);
     mostrarTela("login");
