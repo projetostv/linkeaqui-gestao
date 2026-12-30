@@ -170,8 +170,7 @@ async function abrirLoja(slug) {
     estado.loja = carregarLojaDemo(slug);
     estado.pedidos = pedidosDemo(slug);
   } else {
-    $("#g-login").hidden = false; // mostra o login já; se houver sessão, troca pro painel
-  const sb = B.supabase();
+    const sb = B.supabase();
     estado.loja = await B.buscarLojaBanco(sb, slug);
     estado.pedidos = await carregarPedidosBanco(sb, estado.loja._id);
   }
@@ -823,7 +822,6 @@ async function salvarGruposBanco(sb, lojaId, grupos, dono) {
   }
 }
 async function salvarCardapioBanco(loja) {
-  $("#g-login").hidden = false; // mostra o login já; se houver sessão, troca pro painel
   const sb = B.supabase();
   if (estado.excluidos.itens.length) {
     const { error } = await sb.from("pedidos_itens")
@@ -880,8 +878,7 @@ async function enviarFoto(arquivo) {
     return null;
   }
   try {
-    $("#g-login").hidden = false; // mostra o login já; se houver sessão, troca pro painel
-  const sb = B.supabase();
+    const sb = B.supabase();
     const extensao = (arquivo.name.split(".").pop() || "jpg").toLowerCase();
     const caminho = estado.loja.slug + "/" + Date.now() + "-" +
       B.slugify(arquivo.name.replace(/\.[^.]+$/, "")) + "." + extensao;
@@ -1285,6 +1282,12 @@ async function criarLojaNova() {
 }
 
 /* ---------- início / login ---------- */
+/* Uma tela por vez: "carregando", "login" ou "painel" — nunca duas juntas */
+function mostrarTela(tela) {
+  $("#g-carregando").hidden = tela !== "carregando";
+  $("#g-login").hidden = tela !== "login";
+  $("#g-app").hidden = tela !== "painel";
+}
 async function iniciarPainel() {
   aplicarCores(LOJA);
   $$(".g-aba").forEach(b => b.addEventListener("click", () => {
@@ -1321,16 +1324,19 @@ async function iniciarPainel() {
         (slug === LOJA.slug ? LOJA.nome : slug) };
     });
     desenharSeletor();
-    $("#g-app").hidden = false;
+    mostrarTela("painel");
     await abrirLoja(B.slugPedido(LOJA));
     return;
   }
 
-  $("#g-login").hidden = false; // mostra o login já; se houver sessão, troca pro painel
+  mostrarTela("carregando");
   const sb = B.supabase();
   if (!sb) {
-    $("#g-loja-nome").textContent =
+    mostrarTela("login");
+    const erro = $("#g-login-erro");
+    erro.textContent =
       "Banco configurado, mas a biblioteca do Supabase não carregou. Confira a internet.";
+    erro.hidden = false;
     return;
   }
   let data = null;
@@ -1345,11 +1351,9 @@ async function iniciarPainel() {
   }
   if (data && data.session) {
     estado.usuario = data.session.user;
-    $("#g-login").hidden = true;
     await entrarComSessao();
   } else {
-    $("#g-loja-nome").textContent = "Faça login pra gerenciar sua loja";
-    $("#g-login").hidden = false;
+    mostrarTela("login");
   }
 }
 async function entrarComGoogle() {
@@ -1378,7 +1382,7 @@ async function entrar() {
     return;
   }
   estado.usuario = data.user;
-  $("#g-login").hidden = true;
+  mostrarTela("carregando");
   await entrarComSessao();
 }
 async function entrarComSessao() {
@@ -1386,20 +1390,25 @@ async function entrarComSessao() {
     estado.lojas = await carregarLojasBanco(B.supabase());
     $("#g-sair").hidden = false;
     if (!estado.lojas.length) {
-      $("#g-loja-nome").textContent =
+      mostrarTela("login");
+      const erro = $("#g-login-erro");
+      erro.textContent =
         "Seu usuário ainda não está vinculado a nenhuma loja. " +
-        "Peça ao administrador pra vincular você na tabela pedidos_loja_usuarios.";
+        "Peça ao administrador pra vincular você.";
+      erro.hidden = false;
       return;
     }
     desenharSeletor();
-    $("#g-app").hidden = false;
+    mostrarTela("painel");
     const slugInicial = estado.lojas.some(l => l.slug === B.slugPedido(LOJA))
       ? B.slugPedido(LOJA) : estado.lojas[0].slug;
     await abrirLoja(slugInicial);
   } catch (e) {
     console.error(e);
-    $("#g-loja-nome").textContent =
-      "Erro ao carregar suas lojas: " + (e.message || e);
+    mostrarTela("login");
+    const erro = $("#g-login-erro");
+    erro.textContent = "Erro ao carregar suas lojas: " + (e.message || e);
+    erro.hidden = false;
   }
 }
 document.addEventListener("DOMContentLoaded", iniciarPainel);
