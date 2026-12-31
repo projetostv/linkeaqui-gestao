@@ -33,7 +33,14 @@ const ICONES = {
   baixo: "M12 20l-7-8h4V4h6v8h4l-7 8z",
   direita: "M4 11h11.2l-4.6-4.6L12 5l7 7-7 7-1.4-1.4L15.2 13H4v-2z",
   busca: "M10 2a8 8 0 1 0 4.9 14.3l4.4 4.4a1.4 1.4 0 0 0 2-2l-4.4-4.4A8 8 0 0 0 10 2zm0 3a5 5 0 1 1 0 10 5 5 0 0 1 0-10z",
-  balcao: "M4 3h16a1 1 0 0 1 1 1v4H3V4a1 1 0 0 1 1-1zm-1 7h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9zm6 3v5h6v-5H9z"
+  balcao: "M4 3h16a1 1 0 0 1 1 1v4H3V4a1 1 0 0 1 1-1zm-1 7h18v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-9zm6 3v5h6v-5H9z",
+  inicio: "M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3l9-8z",
+  copiar: "M8 3h11a1 1 0 0 1 1 1v11h-3V6H8V3zM5 7h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1zm2 3v8h7v-8H7z",
+  olho: "M12 5c5 0 9.3 3 11 7-1.7 4-6 7-11 7S2.7 16 1 12c1.7-4 6-7 11-7zm0 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0 2.5a1.5 1.5 0 1 1 0 3 1.5 1.5 0 0 1 0-3z",
+  calendario: "M7 2v3H5a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2V2h-3v3h-4V2H7zm-1 8h12v9H6v-9zm3 3v3h3v-3H9z",
+  paleta: "M12 2a10 10 0 1 0 0 20 2.5 2.5 0 0 0 1.8-4.2c-.7-.8-.2-2.3.9-2.3H18a4 4 0 0 0 4-4c0-5.2-4.5-9.5-10-9.5zM7.5 10A1.8 1.8 0 1 1 7.5 6.4 1.8 1.8 0 0 1 7.5 10zm4-4A1.8 1.8 0 1 1 11.5 2.4 1.8 1.8 0 0 1 11.5 6zm5 2.4A1.8 1.8 0 1 1 16.5 4.8a1.8 1.8 0 0 1 0 3.6z",
+  grafico: "M3 3h2v16h16v2H3V3zm4 11 4-5 3 3 5-6 1.6 1.2-6.6 7.8-3-3-2.4 3L7 14z",
+  check: "M9.5 16.2 5.3 12l-1.8 1.8 6 6L21 8.3 19.2 6.5l-9.7 9.7z"
 };
 function icone(nome) {
   return '<svg class="g-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="' +
@@ -47,7 +54,7 @@ const estado = {
   lojas: [],              // [{slug, nome, _id?}]
   loja: null,             // loja atual no formato do modelo (igual loja.js)
   pedidos: [],
-  aba: "pedidos",
+  aba: "inicio",
   filtroPedidos: "todos", buscaPedidos: "",
   excluidos: { categorias: [], itens: [] } // ids do banco pra apagar ao salvar
 };
@@ -205,11 +212,12 @@ function desenharSeletor() {
 }
 function desenharAba() {
   $$(".g-aba").forEach(b => b.classList.toggle("ativa", b.dataset.aba === estado.aba));
-  if (estado.aba === "lojas" && estado.papel !== "admin") estado.aba = "pedidos";
-  ["pedidos", "cardapio", "layout", "vendas", "loja", "lojas"].forEach(aba => {
+  if (estado.aba === "lojas" && estado.papel !== "admin") estado.aba = "inicio";
+  ["inicio", "pedidos", "cardapio", "layout", "vendas", "loja", "lojas"].forEach(aba => {
     $("#g-aba-" + aba).hidden = aba !== estado.aba;
   });
   if (!estado.loja) return;
+  if (estado.aba === "inicio") desenharInicio();
   if (estado.aba === "pedidos") desenharPedidos();
   if (estado.aba === "cardapio") desenharCardapio();
   if (estado.aba === "layout") desenharLayout();
@@ -970,6 +978,121 @@ function desenharLayout() {
       "</div></div></div></div>";
   ligarCamposLoja($("#g-aba-layout"), desenharLayout);
   $("#g-salvar-layout").addEventListener("click", salvarLoja);
+}
+
+/* ---------- aba Início (tela inicial do assinante) ---------- */
+function formatarDataAssinatura(valor) {
+  if (!valor) return "";
+  const texto = String(valor);
+  const partes = texto.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  const data = partes
+    ? new Date(Number(partes[1]), Number(partes[2]) - 1, Number(partes[3]))
+    : new Date(texto);
+  if (isNaN(data)) return "";
+  return data.toLocaleDateString("pt-BR",
+    { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+function desenharInicio() {
+  const loja = estado.loja;
+  const status = loja.statusAssinatura || "ativa";
+  const endereco = (loja.slug || "") + ".linkeaqui.com.br";
+  const linkLoja = "https://" + endereco;
+  const selos = {
+    ativa: { classe: "ativa", texto: "Sua loja está no ar",
+      detalhe: "Site publicado e recebendo pedidos." },
+    pausada: { classe: "pausada", texto: "Sua loja está pausada",
+      detalhe: "O site parou de receber pedidos. Regularize pra voltar ao ar — cardápio e dados continuam salvos." },
+    rascunho: { classe: "rascunho", texto: "Sua loja está em rascunho",
+      detalhe: "Monte o cardápio à vontade. Ao assinar, o site entra no ar neste endereço." }
+  };
+  const selo = selos[status] || selos.ativa;
+  const vencimento = formatarDataAssinatura(loja.proximaCobranca);
+  const hoje = new Date().toDateString();
+  const pedidosHoje = estado.pedidos.filter(p =>
+    new Date(p.data).toDateString() === hoje);
+  const validosHoje = pedidosHoje.filter(p => p.status !== "cancelado");
+  const vendasHoje = validosHoje.reduce((t, p) => t + Number(p.total || 0), 0);
+  const novos = estado.pedidos.filter(p => p.status === "recebido").length;
+  const textoWhats = encodeURIComponent(
+    "Peça online na " + (loja.nome || "nossa loja") + ": " + linkLoja);
+  const botaoPlano = status === "ativa" ? "" :
+    '<button type="button" class="g-inicio-botao principal" id="g-inicio-assinar">' +
+      icone("check") + (status === "pausada"
+        ? "Regularizar — R$ 79,90/mês" : "Assinar — R$ 79,90/mês") + "</button>";
+  const detalhePlano = status === "ativa"
+    ? (vencimento
+        ? "Próxima cobrança em <strong>" + vencimento + "</strong>."
+        : "Plano ativo. Sem comissão sobre as vendas.")
+    : status === "pausada"
+      ? (vencimento
+          ? "Vencimento em <strong>" + vencimento + "</strong>. Regularize pra reativar na hora."
+          : "Regularize pra reativar na hora.")
+      : "Assine pra publicar o site e começar a receber pedidos.";
+
+  $("#g-aba-inicio").innerHTML =
+    '<div class="g-linha-topo"><h2>Olá! Sua loja em um relance</h2></div>' +
+    '<section class="g-inicio-status ' + selo.classe + '">' +
+      '<span class="g-inicio-selo"><i></i>' + selo.texto + "</span>" +
+      "<h3>" + esc(loja.nome || "Sua loja") + "</h3>" +
+      "<p>" + selo.detalhe + "</p>" +
+      '<div class="g-inicio-endereco">' + icone("loja") +
+        "<strong>" + esc(endereco) + "</strong></div>" +
+      '<div class="g-inicio-acoes">' +
+        '<button type="button" class="g-inicio-botao" id="g-inicio-copiar">' +
+          icone("copiar") + "Copiar link</button>" +
+        '<a class="g-inicio-botao whats" target="_blank" rel="noopener" ' +
+          'href="https://wa.me/?text=' + textoWhats + '">' +
+          icone("conversa") + "Compartilhar no WhatsApp</a>" +
+        '<a class="g-inicio-botao" target="_blank" rel="noopener" href="' +
+          esc(linkLoja) + '">' + icone("olho") + "Ver meu site</a>" +
+      "</div></section>" +
+    '<div class="g-inicio-grade">' +
+      '<section class="g-cartao g-inicio-cartao">' +
+        '<span class="g-inicio-rotulo">' + icone("calendario") + "Seu plano</span>" +
+        '<strong class="g-inicio-valor">LinkeAqui <small>R$ 79,90/mês</small></strong>' +
+        "<p>" + detalhePlano + "</p>" + botaoPlano +
+      "</section>" +
+      '<section class="g-cartao g-inicio-cartao">' +
+        '<span class="g-inicio-rotulo">' + icone("grafico") + "Hoje na loja</span>" +
+        '<div class="g-inicio-hoje">' +
+          "<div><strong>" + pedidosHoje.length + "</strong><small>pedido(s) hoje</small></div>" +
+          "<div><strong>" + moeda(vendasHoje) + "</strong><small>em vendas hoje</small></div>" +
+        "</div>" +
+        "<p>" + (novos
+          ? novos + " pedido(s) novo(s) esperando você."
+          : "Nenhum pedido novo esperando agora.") + "</p>" +
+        '<button type="button" class="g-inicio-botao principal" data-ir="pedidos">' +
+          icone("recibo") + "Ver pedidos</button>" +
+      "</section>" +
+    "</div>" +
+    '<section class="g-cartao g-inicio-atalhos">' +
+      "<h3>Atalhos</h3><div>" +
+        '<button type="button" data-ir="cardapio">' + icone("cardapio") +
+          "<span><strong>Cardápio e produtos</strong><small>Itens, preços e fotos</small></span></button>" +
+        '<button type="button" data-ir="layout">' + icone("paleta") +
+          "<span><strong>Layout do site</strong><small>Logo, capa e cores</small></span></button>" +
+        '<button type="button" data-ir="vendas">' + icone("grafico") +
+          "<span><strong>Vendas</strong><small>Resumo e mais vendidos</small></span></button>" +
+        '<button type="button" data-ir="loja">' + icone("loja") +
+          "<span><strong>Gestão da loja</strong><small>Horários, entrega e pagamentos</small></span></button>" +
+      "</div></section>";
+
+  $("#g-inicio-copiar").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(linkLoja);
+      avisar("Link da loja copiado ✓");
+    } catch (e) {
+      prompt("Copie o link da sua loja:", linkLoja);
+    }
+  });
+  const btnAssinar = $("#g-inicio-assinar");
+  if (btnAssinar) btnAssinar.addEventListener("click", assinar);
+  $$("#g-aba-inicio [data-ir]").forEach(b =>
+    b.addEventListener("click", () => {
+      estado.aba = b.dataset.ir;
+      desenharAba();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }));
 }
 
 /* ---------- aba Vendas ---------- */
