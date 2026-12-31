@@ -226,6 +226,7 @@ const PagamentoLinkeAqui = (() => {
         if (resp && typeof resp.json === "function") {
           const j = await resp.json();
           detalhe = (j && (j.erro || j.message)) || "";
+          if (j && j.codigo) detalhe += " (código " + j.codigo + ")";
         }
       } catch (e) { /* sem detalhe */ }
       throw new Error(detalhe || error.message ||
@@ -269,6 +270,9 @@ const PagamentoLinkeAqui = (() => {
       '<p class="g-ajuda">Gere o Pix da mensalidade e pague no app do seu ' +
       "banco. Assim que confirmar, sua loja é liberada na hora — sem sair " +
       "desta tela.</p>" +
+      '<label class="rotulo" for="g-pag-pix-doc">CPF ou CNPJ de quem vai pagar</label>' +
+      '<input class="campo" id="g-pag-pix-doc" type="text" inputmode="numeric" ' +
+        'autocomplete="off" placeholder="Só números">' +
       erroHtml("g-pag-pix-erro") +
       '<button type="button" class="botao-principal" id="g-pag-gerar-pix">' +
         "<span>Gerar Pix de " + moeda(VALOR) + "</span></button>" +
@@ -286,8 +290,14 @@ const PagamentoLinkeAqui = (() => {
     botao.disabled = true;
     botao.innerHTML = "<span>Gerando Pix...</span>";
     try {
+      const docEl = document.getElementById("g-pag-pix-doc");
+      const documento = docEl ? docEl.value.replace(/\D/g, "") : "";
+      if (documento && documento.length !== 11 && documento.length !== 14) {
+        throw new Error("Confira o CPF/CNPJ: ele precisa ter 11 ou 14 números.");
+      }
       const r = await chamarFuncao("linkeaqui-assinatura-pix", {
-        loja_id: loja()._id
+        loja_id: loja()._id,
+        documento: documento
       });
       if (r.status === "ativa") { await confirmarLiberacao(); return; }
       desenharPixGerado(r);
