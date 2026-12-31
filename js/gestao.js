@@ -192,6 +192,7 @@ async function abrirLoja(slug) {
   const seletor = $("#g-seletor-loja");
   seletor.value = slug;
   atualizarBadgePedidos();
+  ligarAvisoPedidosNovos();
   desenharCaixa();
   desenharAba();
   desenharAvisoAssinatura();
@@ -201,6 +202,48 @@ async function abrirLoja(slug) {
     mostrarTela("pausada");
   }
 }
+
+/* ---------- aviso de pedido novo: confere a cada 20s e apita ---------- */
+let ultimoPedidoVisto = null, timerPedidosNovos = null;
+function apitarPedidoNovo() {
+  try {
+    const ctx = apitarPedidoNovo.ctx ||
+      (apitarPedidoNovo.ctx = new (window.AudioContext || window.webkitAudioContext)());
+    if (ctx.state === "suspended") ctx.resume();
+    [0, 0.35, 0.7].forEach(atraso => {
+      const osc = ctx.createOscillator(), ganho = ctx.createGain();
+      osc.frequency.value = 880; osc.type = "sine";
+      ganho.gain.setValueAtTime(0.0001, ctx.currentTime + atraso);
+      ganho.gain.exponentialRampToValueAtTime(0.25, ctx.currentTime + atraso + 0.03);
+      ganho.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + atraso + 0.28);
+      osc.connect(ganho).connect(ctx.destination);
+      osc.start(ctx.currentTime + atraso);
+      osc.stop(ctx.currentTime + atraso + 0.3);
+    });
+  } catch (e) { /* sem som neste aparelho */ }
+  document.title = "🔔 Pedido novo! — LinkeAqui";
+  setTimeout(() => { document.title = "Gestão LinkeAqui"; }, 8000);
+}
+async function conferirPedidosNovos() {
+  if (estado.modo !== "banco" || !estado.loja || !estado.loja._id) return;
+  try {
+    const pedidos = await carregarPedidosBanco(B.supabase(), estado.loja._id);
+    const maior = pedidos.reduce((m, p) => Math.max(m, p.numero || 0), 0);
+    if (ultimoPedidoVisto !== null && maior > ultimoPedidoVisto) {
+      estado.pedidos = pedidos;
+      atualizarBadgePedidos();
+      if (estado.aba === "pedidos" || estado.aba === "inicio") desenharAba();
+      apitarPedidoNovo();
+    }
+    ultimoPedidoVisto = maior;
+  } catch (e) { /* tenta de novo no próximo ciclo */ }
+}
+function ligarAvisoPedidosNovos() {
+  ultimoPedidoVisto = estado.pedidos.reduce((m, p) => Math.max(m, p.numero || 0), 0);
+  if (timerPedidosNovos) return;
+  timerPedidosNovos = setInterval(conferirPedidosNovos, 20000);
+}
+
 function desenharSeletor() {
   const seletor = $("#g-seletor-loja");
   seletor.innerHTML = estado.lojas.map(l =>
