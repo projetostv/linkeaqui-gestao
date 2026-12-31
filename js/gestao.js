@@ -1447,7 +1447,7 @@ async function alterarLojaAdmin(id, acao) {
 async function criarLojaNova() {
   const nome = prompt("Nome da loja nova:");
   if (!nome) return;
-  const slug = B.slugify(prompt("Endereço (slug) da loja:", B.slugify(nome)) || nome);
+  const slug = B.slugify(prompt("Endereço da loja (sem traços):", B.slugify(nome).replace(/-/g, "")) || nome).replace(/-/g, "");
   if (estado.lojas.some(l => l.slug === slug)) {
     avisar("Já existe uma loja com esse slug.");
     return;
@@ -1570,7 +1570,7 @@ let timerEndereco = null;
 function conferirEndereco() {
   const campo = $("#g-montar-endereco");
   const status = $("#g-montar-endereco-status");
-  const slug = B.slugify(campo.value);
+  const slug = B.slugify(campo.value).replace(/-/g, "");
   clearTimeout(timerEndereco);
   if (!campo.value.trim()) { status.textContent = ""; return; }
   if (slug !== campo.value.trim().toLowerCase()) campo.value = slug;
@@ -1600,7 +1600,7 @@ async function salvarMontagem() {
   const segmentoSel = $("#g-montar-segmento").value;
   const segmento = segmentoSel === "Outros"
     ? $("#g-montar-outro").value.trim() : segmentoSel;
-  const slug = B.slugify($("#g-montar-endereco").value);
+  const slug = B.slugify($("#g-montar-endereco").value).replace(/-/g, "");
   if (!nome) { erro.textContent = "Conta pra gente o nome da sua loja."; erro.hidden = false; return; }
   if (!segmento) { erro.textContent = "Escolha o segmento da sua loja."; erro.hidden = false; return; }
   if (!$("#g-montar-endereco").value.trim()) {
