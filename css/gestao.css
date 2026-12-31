@@ -354,3 +354,17 @@ body.com-demo .g-lateral{top:32px;height:calc(100vh - 32px)}
   .g-pag-resumo{flex-direction:column}
   .g-pag-preco{font-size:1.3rem}
 }
+
+/* admin: lista de lojas */
+.g-lojas-admin{display:grid;gap:12px}
+.g-loja-admin{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;background:var(--superficie);border:1px solid var(--linha);border-radius:18px;padding:16px}
+.g-loja-admin-info{display:grid;gap:4px;min-width:0}
+.g-loja-admin-info small{color:var(--texto-suave);word-break:break-all}
+.g-status-loja{justify-self:start;font-size:.78rem;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--fundo)}
+.g-status-loja.ativa{color:#137333}.g-status-loja.pausada{color:#b3261e}
+.g-status-loja.rascunho{color:var(--texto-suave)}.g-status-loja.manual{color:var(--secundaria)}
+.g-loja-admin-acoes{display:flex;gap:8px;flex-wrap:wrap}
+.g-loja-admin-acoes button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--linha);background:var(--superficie);border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer}
+.g-loja-admin-acoes button.principal{background:var(--primaria);color:#fff;border-color:var(--primaria)}
+.g-loja-admin-acoes button.perigo{color:#b3261e}
+@media (max-width:640px){.g-loja-admin{align-items:stretch}.g-loja-admin-acoes button{flex:1;justify-content:center}}

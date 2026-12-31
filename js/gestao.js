@@ -135,15 +135,20 @@ async function carregarLojasBanco(sb) {
   if (error) throw error;
   const ehAdmin = (vinculos || []).some(v => v.papel === "admin");
   estado.papel = ehAdmin ? "admin" : "dono";
-  let consulta = sb.from("pedidos_lojas").select("id, slug, nome, segmento, status_assinatura, proxima_cobranca").eq("ativa", true);
-  if (!ehAdmin) {
-    const ids = (vinculos || []).map(v => v.loja_id).filter(Boolean);
-    if (!ids.length) return [];
-    consulta = consulta.in("id", ids);
+  const montarConsulta = colunas => {
+    let q = sb.from("pedidos_lojas").select(colunas).eq("ativa", true);
+    if (!ehAdmin) q = q.in("id", (vinculos || []).map(v => v.loja_id).filter(Boolean));
+    return q.order("nome");
+  };
+  let { data, error: erro2 } = await montarConsulta(
+    "id, slug, nome, segmento, status_assinatura, proxima_cobranca, controle_manual");
+  if (erro2) { // SQL 04 ainda não rodado: segue sem o campo manual
+    ({ data, error: erro2 } = await montarConsulta(
+      "id, slug, nome, segmento, status_assinatura, proxima_cobranca"));
   }
-  const { data, error: erro2 } = await consulta.order("nome");
+  if (!ehAdmin && !(vinculos || []).some(v => v.loja_id)) return [];
   if (erro2) throw erro2;
-  return (data || []).map(l => ({ _id: l.id, slug: l.slug, nome: l.nome, segmento: l.segmento || "", statusAssinatura: l.status_assinatura || "ativa", proximaCobranca: l.proxima_cobranca || null }));
+  return (data || []).map(l => ({ _id: l.id, slug: l.slug, nome: l.nome, segmento: l.segmento || "", statusAssinatura: l.status_assinatura || "ativa", proximaCobranca: l.proxima_cobranca || null, controleManual: l.controle_manual || null }));
 }
 async function carregarPedidosBanco(sb, lojaId) {
   const { data, error } = await sb.from("pedidos_pedidos")
@@ -195,10 +200,13 @@ function desenharSeletor() {
     '<option value="' + esc(l.slug) + '">' + esc(l.nome) + "</option>").join("");
   $("#g-loja-linha").hidden = estado.lojas.length < 2 && estado.papel !== "admin";
   $("#g-nova-loja").hidden = estado.papel !== "admin";
+  const btnLojas = $("#g-aba-lojas-btn");
+  if (btnLojas) btnLojas.hidden = estado.papel !== "admin";
 }
 function desenharAba() {
   $$(".g-aba").forEach(b => b.classList.toggle("ativa", b.dataset.aba === estado.aba));
-  ["pedidos", "cardapio", "layout", "vendas", "loja"].forEach(aba => {
+  if (estado.aba === "lojas" && estado.papel !== "admin") estado.aba = "pedidos";
+  ["pedidos", "cardapio", "layout", "vendas", "loja", "lojas"].forEach(aba => {
     $("#g-aba-" + aba).hidden = aba !== estado.aba;
   });
   if (!estado.loja) return;
@@ -207,6 +215,7 @@ function desenharAba() {
   if (estado.aba === "layout") desenharLayout();
   if (estado.aba === "vendas") desenharVendas();
   if (estado.aba === "loja") desenharLoja();
+  if (estado.aba === "lojas") desenharLojasAdmin();
 }
 
 function atualizarBadgePedidos() {
@@ -1244,6 +1253,71 @@ async function salvarLoja() {
     console.error(e);
     avisar("Não deu pra salvar: " + (e.message || e));
   }
+}
+
+
+/* ---------- admin: ativar/pausar cada loja ---------- */
+const ROTULO_STATUS_LOJA = { rascunho: "Rascunho", ativa: "Ativa", pausada: "Pausada" };
+function desenharLojasAdmin() {
+  const el = $("#g-aba-lojas");
+  if (estado.papel !== "admin") { el.innerHTML = ""; return; }
+  const cards = estado.lojas.map(l => {
+    const status = l.statusAssinatura || "ativa";
+    const manual = l.controleManual === "cortesia" ? "Liberada por cortesia (manual)"
+      : l.controleManual === "pausa_manual" ? "Pausada por você (manual)" : "";
+    const botao = status === "ativa"
+      ? '<button type="button" class="perigo" data-loja-acao="pausar" data-loja-id="' + esc(l._id || "") + '">' + icone("alerta") + "Pausar loja</button>"
+      : '<button type="button" class="principal" data-loja-acao="ativar" data-loja-id="' + esc(l._id || "") + '">' + icone("cima") + "Ativar loja</button>";
+    const automatico = l.controleManual
+      ? '<button type="button" data-loja-acao="automatico" data-loja-id="' + esc(l._id || "") + '">' + icone("atualizar") + "Voltar ao automático</button>" : "";
+    return '<article class="g-loja-admin"><div class="g-loja-admin-info">' +
+      "<strong>" + esc(l.nome || l.slug) + "</strong>" +
+      "<small>" + esc(l.slug) + ".linkeaqui.com.br" +
+      (l.segmento ? " • " + esc(l.segmento) : "") + "</small>" +
+      '<span class="g-status-loja ' + esc(status) + '">' +
+      esc(ROTULO_STATUS_LOJA[status] || status) + "</span>" +
+      (manual ? '<span class="g-status-loja manual">' + esc(manual) + "</span>" : "") +
+      '</div><div class="g-loja-admin-acoes">' + botao + automatico + "</div></article>";
+  }).join("");
+  el.innerHTML = "<h2>Lojas</h2>" +
+    '<p class="g-ajuda">Só você (admin) vê esta tela. Ativar libera a loja por cortesia, sem depender de pagamento; pausar tira o site do ar e bloqueia pedidos. Loja em controle manual não é mexida pelo pagamento/webhook até você voltar ao automático.</p>' +
+    (estado.modo !== "banco"
+      ? '<p class="g-ajuda">Na demonstração local os botões ficam desativados.</p>' : "") +
+    '<div class="g-lojas-admin">' + (cards || '<p class="g-ajuda">Nenhuma loja ainda.</p>') + "</div>";
+  $$("[data-loja-acao]", el).forEach(b => b.addEventListener("click", () =>
+    alterarLojaAdmin(b.dataset.lojaId, b.dataset.lojaAcao)));
+}
+async function alterarLojaAdmin(id, acao) {
+  if (estado.papel !== "admin" || estado.modo !== "banco") return;
+  const loja = estado.lojas.find(l => String(l._id) === String(id));
+  if (!loja) return;
+  const textos = {
+    ativar: "Ativar " + loja.nome + " por cortesia? O site entra no ar e recebe pedidos sem depender de pagamento, até você pausar ou voltar ao automático.",
+    pausar: "Pausar " + loja.nome + "? O site sai do ar e para de receber pedidos, mesmo se a mensalidade estiver paga.",
+    automatico: "Voltar " + loja.nome + " ao automático? O status passa a seguir o pagamento de novo (pode pausar no vencimento)."
+  };
+  if (!confirm(textos[acao])) return;
+  const campos = acao === "ativar"
+    ? { status_assinatura: "ativa", controle_manual: "cortesia" }
+    : acao === "pausar"
+    ? { status_assinatura: "pausada", controle_manual: "pausa_manual" }
+    : { controle_manual: null };
+  const sb = B.supabase();
+  let { error } = await sb.from("pedidos_lojas").update(campos).eq("id", loja._id);
+  if (error && /controle_manual/.test(error.message || "")) {
+    avisar("Rode o SQL 04 no Supabase pra ativar o controle manual.");
+    return;
+  }
+  if (error) { avisar("Não deu pra mudar a loja. Tenta de novo."); return; }
+  if (campos.status_assinatura) loja.statusAssinatura = campos.status_assinatura;
+  loja.controleManual = campos.controle_manual;
+  if (estado.loja && estado.loja.slug === loja.slug) {
+    estado.loja.statusAssinatura = loja.statusAssinatura;
+    estado.loja.controleManual = loja.controleManual;
+  }
+  desenharLojasAdmin();
+  desenharAvisoAssinatura();
+  avisar(loja.nome + ": " + (ROTULO_STATUS_LOJA[loja.statusAssinatura] || loja.statusAssinatura) + " ✓");
 }
 
 /* ---------- criar loja nova (admin) ---------- */

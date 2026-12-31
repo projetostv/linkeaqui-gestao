@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=5">
-<link rel="stylesheet" href="css/gestao.css?v=16">
+<link rel="stylesheet" href="css/gestao.css?v=17">
 </head>
 <body class="gestao">
 
@@ -111,6 +111,10 @@
         <svg class="g-icone" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M3 3h2v16h16v2H3V3zm4 11 4-5 3 3 5-6 1.6 1.2-6.6 7.8-3-3-2.4 3L7 14z"/></svg>
         <span>Vendas</span>
       </button>
+      <button type="button" class="g-aba" id="g-aba-lojas-btn" data-aba="lojas" data-busca="lojas admin ativar pausar cortesia" hidden>
+        <svg class="g-icone" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
+        <span>Lojas (admin)</span>
+      </button>
       <p class="g-menu-grupo">Sua loja</p>
       <button type="button" class="g-aba" data-aba="loja" data-busca="loja horario entrega pagamento bairros configuracao">
         <svg class="g-icone" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 4h16l-1.2 5.2a3.4 3.4 0 0 1-6.6.7 3.4 3.4 0 0 1-6.6-.7L4 4zm1.5 8.6A3.4 3.4 0 0 0 12 13a3.4 3.4 0 0 0 6.5-.4V21a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1v-8.4zm4.5 6.4h4v-4h-4v4z"/></svg>
@@ -137,6 +141,7 @@
     <section id="g-aba-layout" class="g-secao" hidden></section>
     <section id="g-aba-vendas" class="g-secao" hidden></section>
     <section id="g-aba-loja" class="g-secao" hidden></section>
+    <section id="g-aba-lojas" class="g-secao" hidden></section>
   </main>
 </div>
 
@@ -162,7 +167,7 @@
 <script src="js/config-banco.js?v=7"></script>
 <script src="js/loja.js?v=5"></script>
 <script src="js/banco.js?v=7"></script>
-<script src="js/gestao.js?v=17"></script>
+<script src="js/gestao.js?v=18"></script>
 <script src="js/pagamento.js?v=1"></script>
 </body>
 </html>
